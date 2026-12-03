@@ -229,14 +229,14 @@ const helpTopics = <HelpTopic>[
     ),
   ]),
   HelpTopic(Icons.save_outlined, ('Saving & export', 'Сохранение и экспорт'), icons: {
-    0: Icons.ios_share,
+    0: Icons.save_outlined,
     1: Icons.auto_awesome,
     2: Icons.more_vert,
     3: Icons.more_vert,
   }, [
     (
-      '"Save & export" (top right of the book screen) opens one menu: "Save in the app" keeps the book in the app\'s private workspace, and the other entries export a file. It also shows whether you have unsaved changes (orange dot) or everything is saved (green tick). On a narrow screen the button is just the share icon.',
-      '«Сохранить и экспорт» (справа вверху на экране книги) открывает одно меню: «Сохранить в приложении» хранит книгу в закрытом рабочем пространстве приложения, остальные пункты создают файл. Там же видно, есть ли несохранённые изменения (оранжевая точка) или всё сохранено (зелёная галочка). На узком экране кнопка — только значок «поделиться».'
+      '"Save & export" (top right of the book screen) opens one menu: "Save in the app" keeps the book in the app\'s private workspace, and the other entries export a file. It also shows whether you have unsaved changes (orange dot) or everything is saved (green tick). On a narrow screen the button is just the save icon. The Info tab also has a Save button under the cover.',
+      '«Сохранить и экспорт» (справа вверху на экране книги) открывает одно меню: «Сохранить в приложении» хранит книгу в закрытом рабочем пространстве приложения, остальные пункты создают файл. Там же видно, есть ли несохранённые изменения (оранжевая точка) или всё сохранено (зелёная галочка). На узком экране кнопка — только значок сохранения. На вкладке «Информация» есть и кнопка «Сохранить» под обложкой.'
     ),
     (
       'Auto-save (✨ in the book screen, or in Settings) also saves when you leave the editor or put the app in the background. Green means on.',

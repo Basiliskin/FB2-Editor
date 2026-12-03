@@ -62,14 +62,24 @@ class ImageField extends EasyFormGenericField<String> {
     this._quality = quality ?? _quality;
   }
 
+  /// The recovery hooks are a safety net: a failure in one (say, the disk is
+  /// full) must not stop the user from picking a cover.
+  static Future<void> _runHook(Future<void> Function()? hook) async {
+    try {
+      await hook?.call();
+    } catch (e) {
+      print(e);
+    }
+  }
+
   _change() async {
     print("Before ${value!.length}");
-    await onPickStart?.call();
+    await _runHook(onPickStart);
     XFile? pickedFile;
     try {
       pickedFile = await picker.pickImage(source: ImageSource.gallery);
     } finally {
-      await onPickEnd?.call();
+      await _runHook(onPickEnd);
     }
     if (pickedFile != null) {
       print(pickedFile.path);

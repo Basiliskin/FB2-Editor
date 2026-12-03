@@ -202,5 +202,22 @@ void main() {
         (tester) async {
       expect(await pickWithHooks(tester), ['start', 'gallery', 'end']);
     });
+
+    testWidgets('a failing pick hook does not stop the pick', (tester) async {
+      picked = (File('${dir.path}/pic.png')
+            ..writeAsBytesSync(img.encodePng(img.Image(width: 4, height: 4))))
+          .path;
+      await harness.pump(
+          tester,
+          ImageFormField(
+              name: 'cover',
+              initialValue: '',
+              onPickStart: () async => throw const FileSystemException('disk full'),
+              onPickEnd: () async => throw const FileSystemException('disk full')));
+      await tester.tap(find.text('Change'));
+      await settleIO(tester);
+      await harness.save(tester);
+      expect(harness.lastValues['cover'], isNotEmpty);
+    });
   });
 }

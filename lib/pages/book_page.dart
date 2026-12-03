@@ -36,6 +36,16 @@ class _BookPageState extends State<BookPage>
   final GlobalKey _scaffoldKey = GlobalKey();
   late TabController controller;
   late String onChangedString = '{}';
+
+  /// The recovered cover goes to the first Info tab only: the tab is rebuilt
+  /// each time it is shown, and must not bring the cover back after the user
+  /// removed or replaced it.
+  late String? _recoveredCover = widget.initialCover;
+  String? _takeRecoveredCover() {
+    final cover = _recoveredCover;
+    _recoveredCover = null;
+    return cover;
+  }
   StreamController<void>? changeController;
   Map<String, Section> _toDelete = {};
 
@@ -320,7 +330,7 @@ class _BookPageState extends State<BookPage>
       ),
       body: TabBarView(controller: controller, children: [
         BookComponent(s, book, changeController!.stream.asBroadcastStream(),
-            onStoryMap: _storyMap, initialCover: widget.initialCover),
+            onStoryMap: _storyMap, initialCover: _takeRecoveredCover()),
         SectionList(s, book, changeController!.stream.asBroadcastStream(), _markToDelete),
       ]),
       floatingActionButton: AnimatedBuilder(

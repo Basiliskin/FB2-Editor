@@ -197,4 +197,11 @@ void main() {
       }
     }
   });
+
+  test('the saving tip matches the save icon on the book screen', () {
+    final saving = helpTopics.firstWhere((t) => t.title.$1 == 'Saving & export');
+    expect(saving.icons[0], Icons.save_outlined);
+    expect(saving.tips.first.$1, isNot(contains('share')));
+    expect(saving.tips.first.$2, isNot(contains('поделиться')));
+  });
 }

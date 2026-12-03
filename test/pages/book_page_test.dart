@@ -544,5 +544,44 @@ void main() {
       await tester.pumpAndSettle();
       expect(book.getImageBySectionId('cover'), isNotEmpty);
     });
+
+    for (final lang in ['eng', 'ru']) {
+      testWidgets('on a 360 dp phone ($lang) the Save button does not cover the Change button',
+          (tester) async {
+        // a copy, so the shared default settings are not changed for other tests
+        service.workspace['workspaceSettings'] = {...service.getSettings(), 'language': lang};
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+            home: BookPage(service, book, StreamController<void>.broadcast())));
+        await tester.pump();
+        final save = tester.getRect(saveCover);
+        final change = tester.getRect(
+            find.ancestor(of: find.byIcon(Icons.image_outlined), matching: find.byType(TextButton)));
+        expect(save.overlaps(change), isFalse, reason: 'save $save, change $change');
+      });
+    }
+
+    testWidgets('a recovered cover is offered once, not again after switching tabs',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          home: BookPage(service, book, StreamController<void>.broadcast(), initialCover: png)));
+      await tester.pump();
+      // the user removes the recovered cover, then looks at the sections and comes back
+      await tester.tap(find.byTooltip('Remove cover'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Info'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove cover'), findsNothing);
+      await tester.tap(saveCover);
+      await tester.pumpAndSettle();
+      expect(book.getImageBySectionId('cover'), isNot(png));
+    });
   });
 }
