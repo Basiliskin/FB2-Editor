@@ -23,7 +23,10 @@ class BookPage extends StatefulWidget {
   final ProjectModel book;
   final AppService service;
   final StreamController<void>? triggerChange;
-  BookPage(this.service, this.book, this.triggerChange);
+
+  /// A cover recovered after Android killed the app during the pick.
+  final String? initialCover;
+  BookPage(this.service, this.book, this.triggerChange, {this.initialCover});
   @override
   _BookPageState createState() => _BookPageState();
 }
@@ -176,12 +179,12 @@ class _BookPageState extends State<BookPage>
         onExportEpub: _exportEpub,
         onExportTxt: _exportText);
     if (MediaQuery.sizeOf(context).width < 520) {
-      return IconButton(tooltip: label, icon: const Icon(Icons.ios_share), onPressed: open);
+      return IconButton(tooltip: label, icon: const Icon(Icons.save_outlined), onPressed: open);
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: FilledButton.tonalIcon(
-          icon: const Icon(Icons.ios_share, size: 18), label: Text(label), onPressed: open),
+          icon: const Icon(Icons.save_outlined, size: 18), label: Text(label), onPressed: open),
     );
   }
 
@@ -317,7 +320,7 @@ class _BookPageState extends State<BookPage>
       ),
       body: TabBarView(controller: controller, children: [
         BookComponent(s, book, changeController!.stream.asBroadcastStream(),
-            onStoryMap: _storyMap),
+            onStoryMap: _storyMap, initialCover: widget.initialCover),
         SectionList(s, book, changeController!.stream.asBroadcastStream(), _markToDelete),
       ]),
       floatingActionButton: AnimatedBuilder(

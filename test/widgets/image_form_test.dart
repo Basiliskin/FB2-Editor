@@ -165,5 +165,42 @@ void main() {
       await harness.save(tester);
       expect(harness.lastValues['cover'], png);
     });
+
+    Future<List<String>> pickWithHooks(WidgetTester tester) async {
+      final events = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/image_picker'),
+        (call) async {
+          events.add('gallery');
+          return picked;
+        },
+      );
+      await harness.pump(
+          tester,
+          ImageFormField(
+              name: 'cover',
+              initialValue: '',
+              onPickStart: () async => events.add('start'),
+              onPickEnd: () async => events.add('end')));
+      await tester.tap(find.text('Change'));
+      await settleIO(tester);
+      return events;
+    }
+
+    testWidgets('the pick hooks run before the gallery opens and after it returns',
+        (tester) async {
+      picked = (File('${dir.path}/pic.png')
+            ..writeAsBytesSync(img.encodePng(img.Image(width: 4, height: 4))))
+          .path;
+      expect(await pickWithHooks(tester), ['start', 'gallery', 'end']);
+      await harness.save(tester);
+      expect(harness.lastValues['cover'], isNotEmpty);
+    });
+
+    testWidgets('the end hook also runs when the pick is cancelled',
+        (tester) async {
+      expect(await pickWithHooks(tester), ['start', 'gallery', 'end']);
+    });
   });
 }

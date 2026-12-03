@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:quill_fb2/models/project.model.dart';
 import 'package:quill_fb2/pages/ask_page.dart';
 import 'package:quill_fb2/pages/book_page.dart';
 import 'package:quill_fb2/pages/help_page.dart';
 import 'package:quill_fb2/pages/story_map_page.dart';
 import 'package:quill_fb2/services/app.service.dart';
+import 'package:quill_fb2/services/cover_recovery.dart';
 
 import '../support/form_harness.dart';
 
@@ -212,6 +217,10 @@ void main() {
         home: BookPage(service, book, StreamController<void>.broadcast())));
     await tester.pump();
     expect(find.text('Save & export'), findsNothing);
+    // a save icon, not a share icon: people did not find how to save
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byIcon(Icons.save_outlined)),
+        findsOneWidget);
+    expect(find.byIcon(Icons.ios_share), findsNothing);
     await tester.tap(find.byTooltip('Save & export'));
     await tester.pumpAndSettle();
     expect(find.text('Save in the app'), findsOneWidget);
@@ -484,6 +493,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(service.saves, greaterThan(before));
       expect(book.getBookXml(), contains('Маяк'));
+    });
+  });
+
+  group('cover', () {
+    final png = base64Encode(img.encodePng(img.Image(width: 4, height: 4)));
+    final saveCover = find.byKey(const Key('save-cover-button'));
+
+    testWidgets('the Save button on the cover banner saves the book', (tester) async {
+      await pump(tester);
+      expect(find.descendant(of: saveCover, matching: find.text('Save')), findsOneWidget);
+      await tester.tap(saveCover);
+      await tester.pumpAndSettle();
+      expect(service.saves, 1);
+    });
+
+    testWidgets('a recovered cover is shown and stored when Save is tapped', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          home: BookPage(service, book, StreamController<void>.broadcast(), initialCover: png)));
+      await tester.pump();
+      expect(book.getImageBySectionId('cover'), isNot(png));
+      await tester.tap(saveCover);
+      await tester.pumpAndSettle();
+      expect(book.getImageBySectionId('cover'), png);
+      expect(service.saves, 1);
+    });
+
+    testWidgets('picking a cover notes the book while the gallery is open', (tester) async {
+      final dir = Directory.systemTemp.createTempSync('book_page_cover');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/pic.png')..writeAsBytesSync(base64Decode(png));
+      String? pendingDuringPick;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/image_picker'),
+              (call) async {
+        pendingDuringPick = service.getSettings()[pendingCoverKey];
+        return file.path;
+      });
+      addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/image_picker'), null));
+      await pump(tester);
+      await tester.tap(find.text('Change'));
+      await settleIO(tester);
+      expect(pendingDuringPick, book.projectId);
+      expect(service.getSettings()[pendingCoverKey], '');
+      await tester.tap(saveCover);
+      await tester.pumpAndSettle();
+      expect(book.getImageBySectionId('cover'), isNotEmpty);
     });
   });
 }

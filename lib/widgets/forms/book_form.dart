@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:quill_fb2/models/project.model.dart';
 import 'package:quill_fb2/services/app.service.dart';
+import 'package:quill_fb2/services/cover_recovery.dart';
 import 'package:quill_fb2/utils/common.dart';
 import 'package:quill_fb2/utils/consts.dart';
 import 'package:quill_fb2/widgets/easy_form_kit/easy_form_kit.dart';
@@ -23,14 +24,20 @@ class BookComponent extends StatefulWidget {
   final AppService service;
   final Stream<void>? triggerSave;
   final VoidCallback? onStoryMap;
-  BookComponent(this.service, this.book, this.triggerSave, {this.onStoryMap});
+
+  /// A cover picked before Android killed the app; shown unsaved, in place of the book's.
+  final String? initialCover;
+  BookComponent(this.service, this.book, this.triggerSave,
+      {this.onStoryMap, this.initialCover});
   @override
   _BookComponentState createState() => _BookComponentState();
 }
 
 class _BookComponentState extends State<BookComponent> {
   bool isLoading = false;
-  late final ImageController _cover = ImageController(_coverOf(widget.book));
+  late final ImageController _cover =
+      ImageController(widget.initialCover ?? _coverOf(widget.book));
+  final _form = GlobalKey<EasyFormState>();
 
   static String _coverOf(ProjectModel b) {
     final img = b.getImageBySectionId('cover');
@@ -122,6 +129,7 @@ class _BookComponentState extends State<BookComponent> {
       final kit = InfoKit(widget.service, book,
           onStoryMap: widget.onStoryMap,
           coverController: _cover,
+          onSave: () => _form.currentState?.save(),
           text: (n, val, {style, maxLines = 1, flat = false}) =>
               _createFormField(n, val,
                   style: style, maxLines: maxLines, flat: flat),
@@ -132,6 +140,9 @@ class _BookComponentState extends State<BookComponent> {
                 width: stringToInt(setting["image-width"]),
                 quality: stringToInt(setting["image-quality"]),
                 coverWidth: w,
+                onPickStart: () =>
+                    markCoverPick(widget.service, widget.book.projectId),
+                onPickEnd: () => clearCoverPick(widget.service),
               ),
           labels: (name, hint, items) =>
               LabelFormField(name: name, initialValue: LabelData(hint, items)),
@@ -154,6 +165,7 @@ class _BookComponentState extends State<BookComponent> {
     List<Widget> stackItems = [];
 
     stackItems.add(EasyForm(
+        key: _form,
         onSave: _save,
         onSaved: _saved,
         child: _build(),

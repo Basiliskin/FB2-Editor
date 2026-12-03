@@ -6,6 +6,18 @@ import 'package:quill_fb2/utils/common.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:quill_fb2/widgets/easy_form_kit/easy_form_kit.dart';
 
+const defaultCoverWidth = 600;
+const defaultCoverQuality = 75;
+
+/// The picked file at [path] as the base64 cover the book stores, resized to
+/// [width] at JPEG [quality] (100 keeps the original bytes).
+Future<String> pickedImageToBase64(String path, int? width, int? quality) async {
+  final imageBytes = await readFileByte(path);
+  final resized = await resizeImageBytes(
+      imageBytes, width ?? defaultCoverWidth, quality ?? defaultCoverQuality);
+  return resized is String ? resized : base64Encode(resized);
+}
+
 class ImageController extends EasyFormFieldController<String> {
   ImageController(String value) : super(value);
 
@@ -20,9 +32,14 @@ class ImageController extends EasyFormFieldController<String> {
 
 class ImageField extends EasyFormGenericField<String> {
   final picker = ImagePicker();
-  int? _width = 600;
-  int? _quality = 75;
+  int? _width = defaultCoverWidth;
+  int? _quality = defaultCoverQuality;
   final double coverWidth;
+
+  /// Run before the gallery opens and after it returns, so a pick lost when
+  /// Android kills the app meanwhile can be recovered (see cover_recovery.dart).
+  final Future<void> Function()? onPickStart;
+  final Future<void> Function()? onPickEnd;
 
   /// False when the layout offers its own remove button (see [ImageController.remove]).
   final bool showRemove;
@@ -33,7 +50,9 @@ class ImageField extends EasyFormGenericField<String> {
       int? width,
       int? quality,
       this.showRemove = true,
-      this.coverWidth = 110})
+      this.coverWidth = 110,
+      this.onPickStart,
+      this.onPickEnd})
       : super(
           key: key,
           controller: controller!,
@@ -45,14 +64,16 @@ class ImageField extends EasyFormGenericField<String> {
 
   _change() async {
     print("Before ${value!.length}");
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    await onPickStart?.call();
+    XFile? pickedFile;
+    try {
+      pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    } finally {
+      await onPickEnd?.call();
+    }
     if (pickedFile != null) {
       print(pickedFile.path);
-      List<int> imageBytes = await readFileByte(pickedFile.path);
-
-      final resized = await resizeImageBytes(imageBytes, _width, _quality);
-      // At 100 quality resizeImageBytes returns the original bytes untouched.
-      value = resized is String ? resized : base64Encode(resized);
+      value = await pickedImageToBase64(pickedFile.path, _width, _quality);
     } else {
       print('No image selected.');
     }
@@ -123,7 +144,9 @@ class ImageFormField extends EasyCustomFormField<String?, ImageController> {
       int? width,
       int? quality,
       bool showRemove = true,
-      double coverWidth = 110})
+      double coverWidth = 110,
+      Future<void> Function()? onPickStart,
+      Future<void> Function()? onPickEnd})
       : super(
           key: key,
           name: (name as String),
@@ -139,6 +162,8 @@ class ImageFormField extends EasyCustomFormField<String?, ImageController> {
               width: width,
               quality: quality,
               coverWidth: coverWidth,
+              onPickStart: onPickStart,
+              onPickEnd: onPickEnd,
             );
           },
         );

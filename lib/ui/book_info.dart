@@ -20,13 +20,17 @@ class InfoKit {
 
   /// When given, the layout shows the remove-cover button itself.
   final ImageController? coverController;
+
+  /// When given, a Save button sits on the cover banner.
+  final VoidCallback? onSave;
   InfoKit(this.s, this.book,
       {required this.text,
       required this.cover,
       required this.labels,
       required this.annotation,
       this.onStoryMap,
-      this.coverController});
+      this.coverController,
+      this.onSave});
 
   String get title => trimSpecialChar(book.bookTitle, ' ');
   Widget caption(BuildContext c, String t) => Padding(
@@ -98,6 +102,15 @@ class BookInfoLayout extends StatelessWidget {
                           tooltip: tr(k.s, 'Remove cover', 'Удалить обложку'),
                           onPressed: k.coverController!.remove,
                           child: const Icon(Icons.delete_outline)))),
+        if (k.onSave != null)
+          Positioned(
+              bottom: 12,
+              left: 12,
+              child: FilledButton.icon(
+                  key: const Key('save-cover-button'),
+                  onPressed: k.onSave,
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: Text(tr(k.s, 'Save', 'Сохранить')))),
         if (k.onStoryMap != null)
           Positioned(
               top: 12,

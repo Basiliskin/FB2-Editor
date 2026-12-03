@@ -7,6 +7,7 @@ import 'package:quill_fb2/pages/book_page.dart';
 import 'package:quill_fb2/pages/help_page.dart';
 import 'package:quill_fb2/pages/settings_page.dart';
 import 'package:quill_fb2/services/app.service.dart';
+import 'package:quill_fb2/services/cover_recovery.dart';
 import 'package:quill_fb2/services/open_failure_text.dart';
 import 'package:quill_fb2/utils/common.dart';
 import 'package:quill_fb2/utils/consts.dart';
@@ -17,7 +18,10 @@ import 'package:quill_fb2/ui/widgets.dart' show tr;
 
 class HomeScreen extends StatefulWidget {
   final AppService service;
-  HomeScreen(this.service);
+
+  /// Fetches a cover pick lost when Android killed the app; replaceable in tests.
+  final LostImageLoader lostImageLoader;
+  HomeScreen(this.service, {this.lostImageLoader = retrieveLostImage});
   @override
   _HomeScreenState createState() => _HomeScreenState();
 }
@@ -44,6 +48,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         print(e);
       }
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recoverCover());
+  }
+
+  /// Reopens the book whose cover pick was cut off by Android killing the app.
+  Future<void> _recoverCover() async {
+    final lost = await recoverLostCover(widget.service, load: widget.lostImageLoader);
+    if (lost == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(widget.service, 'The cover you picked is back. Tap Save to keep it.',
+            'Выбранная обложка восстановлена. Нажмите «Сохранить», чтобы оставить её.'))));
+    await _openProject(lost.project, cover: lost.cover);
   }
 
   @override
@@ -51,13 +66,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.reassemble();
   }
 
-  _openProject(Map project) async {
+  _openProject(Map project, {String? cover}) async {
     setState(() {
       isLoading = true;
     });
     try {
       final info = await widget.service.loadBook(project);
-      if (info != null) await _showBook(info, project);
+      if (info != null) await _showBook(info, project, cover: cover);
     } catch (e) {
       _reportOpenError(e);
     }
@@ -99,14 +114,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted) setState(() => isLoading = false);
   }
 
-  _showBook(FileInfo info, Map? project) async {
+  _showBook(FileInfo info, Map? project, {String? cover}) async {
     final json = await widget.service.convertXmlToJson(info.data);
     final book = await widget.service.addProject(json, info, project);
     if (book != null && mounted) {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => BookPage(widget.service, book, changeController),
+          builder: (context) => BookPage(widget.service, book, changeController,
+              initialCover: cover),
         ),
       ).then((value) => setState(() {}));
     }

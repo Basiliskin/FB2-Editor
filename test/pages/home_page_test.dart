@@ -1,15 +1,21 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:quill_fb2/models/project.model.dart';
 import 'package:quill_fb2/pages/book_page.dart';
 import 'package:quill_fb2/pages/help_page.dart';
 import 'package:quill_fb2/pages/home_page.dart';
 import 'package:quill_fb2/pages/settings_page.dart';
 import 'package:quill_fb2/services/app.service.dart';
+import 'package:quill_fb2/services/cover_recovery.dart';
 import 'package:quill_fb2/services/open_failure.dart';
 import 'package:quill_fb2/ui/library_view.dart';
+
+import '../support/form_harness.dart';
 
 class _FakeService extends AppService {
   dynamic openResult;
@@ -55,6 +61,13 @@ class _FakeService extends AppService {
   Future<FileInfo> createBook(String title, String chapter) async {
     created.add([title, chapter]);
     return FileInfo('<xml/>', '/tmp/new.fb2');
+  }
+
+  @override
+  setSettings(settings) async {
+    final current = Map.of(getSettings());
+    current.addAll(settings as Map);
+    workspace['workspaceSettings'] = current;
   }
 
   @override
@@ -315,5 +328,47 @@ void main() {
         }));
     expect(logged, contains(contains('no log')));
     expect(tester.takeException(), isNull);
+  });
+
+  group('a cover pick lost when Android killed the app', () {
+    late Directory dir;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('home_cover');
+      addTearDown(() => dir.deleteSync(recursive: true));
+    });
+
+    testWidgets('reopens its book with the picked cover', (tester) async {
+      final bytes = img.encodePng(img.Image(width: 4, height: 4));
+      final path = (File('${dir.path}/pic.png')..writeAsBytesSync(bytes)).path;
+      await service.setSettings({pendingCoverKey: '1', 'image-quality': 'best'});
+      service.loadBookResult = FileInfo('<xml/>', '/tmp/x.fb2');
+      service.addResult = ProjectModel.fromJson({'title': 'Dune', 'section': []});
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          home: HomeScreen(service, lostImageLoader: () async => path)));
+      await settleIO(tester);
+      expect(service.loaded.single['projectId'], '1');
+      final page = tester.widget<BookPage>(find.byType(BookPage));
+      expect(page.initialCover, base64Encode(bytes));
+      expect(find.textContaining('The cover you picked is back'), findsOneWidget);
+      expect(service.getSettings()[pendingCoverKey], '');
+    });
+
+    testWidgets('nothing happens when no pick was pending', (tester) async {
+      var asked = false;
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          home: HomeScreen(service, lostImageLoader: () async {
+        asked = true;
+        return null;
+      })));
+      await tester.pumpAndSettle();
+      expect(asked, isFalse);
+      expect(find.byType(BookPage), findsNothing);
+    });
   });
 }
