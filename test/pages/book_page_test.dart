@@ -13,6 +13,7 @@ import 'package:quill_fb2/pages/help_page.dart';
 import 'package:quill_fb2/pages/story_map_page.dart';
 import 'package:quill_fb2/services/app.service.dart';
 import 'package:quill_fb2/services/cover_recovery.dart';
+import 'package:quill_fb2/widgets/forms/image.dart';
 
 import '../support/form_harness.dart';
 
@@ -108,8 +109,9 @@ void main() {
     await pump(tester);
     expect(find.text('Sample'), findsWidgets);
     expect(find.text(book.getAuthor()), findsWidgets);
-    // the only FAB is the story map one on the Info tab
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    // the only FABs are the cover's Story map and Save buttons: no "New section" on the Info tab
+    expect(find.byType(FloatingActionButton), findsNWidgets(2));
+    expect(find.text('New section'), findsNothing);
   });
 
   testWidgets('reacts to app lifecycle changes without errors', (tester) async {
@@ -465,7 +467,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(home: BookPage(service, book, StreamController<void>.broadcast())));
       await tester.pump();
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byTooltip('Open the story map'));
       await tester.pumpAndSettle();
       expect(find.byType(StoryMapPage), findsOneWidget);
     });
@@ -502,7 +504,8 @@ void main() {
 
     testWidgets('the Save button on the cover banner saves the book', (tester) async {
       await pump(tester);
-      expect(find.descendant(of: saveCover, matching: find.text('Save')), findsOneWidget);
+      expect(find.descendant(of: saveCover, matching: find.byIcon(Icons.save_outlined)), findsOneWidget);
+      expect(find.byTooltip('Save'), findsOneWidget);
       await tester.tap(saveCover);
       await tester.pumpAndSettle();
       expect(service.saves, 1);
@@ -560,6 +563,9 @@ void main() {
         final change = tester.getRect(
             find.ancestor(of: find.byIcon(Icons.image_outlined), matching: find.byType(TextButton)));
         expect(save.overlaps(change), isFalse, reason: 'save $save, change $change');
+        final cover = tester.getRect(find.byType(ImageField));
+        expect(save.overlaps(cover), isFalse, reason: 'save $save, cover $cover');
+        expect(save.right, 360 - 12, reason: 'on the right edge, like the other cover buttons');
       });
     }
 

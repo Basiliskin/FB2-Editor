@@ -47,6 +47,7 @@ const helpTopics = <HelpTopic>[
   HelpTopic(Icons.info_outline, ('Book info', 'О книге'), icons: {
     2: Icons.delete_outline,
     3: Icons.hub_outlined,
+    4: Icons.save_outlined,
   }, [
     (
       'The "Info" tab edits the title, the author (first, middle and last name, home page, email), genre, series and annotation, plus "Book details" (language, date, keywords) and "File info" (version, ID).',
@@ -63,6 +64,10 @@ const helpTopics = <HelpTopic>[
     (
       'The button on the cover opens the story map.',
       'Кнопка на обложке открывает карту истории.'
+    ),
+    (
+      'Save (disk, on the right of the cover banner) keeps the cover and the book info in the app.',
+      'Сохранить (дискета, справа на баннере с обложкой) сохраняет обложку и сведения о книге в приложении.'
     ),
     (
       'Genres and series are labels: type a name and press Enter to add it, tap a label\'s ✕ to remove it.',
@@ -235,8 +240,8 @@ const helpTopics = <HelpTopic>[
     3: Icons.more_vert,
   }, [
     (
-      '"Save & export" (top right of the book screen) opens one menu: "Save in the app" keeps the book in the app\'s private workspace, and the other entries export a file. It also shows whether you have unsaved changes (orange dot) or everything is saved (green tick). On a narrow screen the button is just the save icon. The Info tab also has a Save button under the cover.',
-      '«Сохранить и экспорт» (справа вверху на экране книги) открывает одно меню: «Сохранить в приложении» хранит книгу в закрытом рабочем пространстве приложения, остальные пункты создают файл. Там же видно, есть ли несохранённые изменения (оранжевая точка) или всё сохранено (зелёная галочка). На узком экране кнопка — только значок сохранения. На вкладке «Информация» есть и кнопка «Сохранить» под обложкой.'
+      '"Save & export" (top right of the book screen) opens one menu: "Save in the app" keeps the book in the app\'s private workspace, and the other entries export a file. It also shows whether you have unsaved changes (orange dot) or everything is saved (green tick). On a narrow screen the button is just the save icon. The Info tab also has a save button on the right of the cover banner.',
+      '«Сохранить и экспорт» (справа вверху на экране книги) открывает одно меню: «Сохранить в приложении» хранит книгу в закрытом рабочем пространстве приложения, остальные пункты создают файл. Там же видно, есть ли несохранённые изменения (оранжевая точка) или всё сохранено (зелёная галочка). На узком экране кнопка — только значок сохранения. На вкладке «Информация» есть и кнопка сохранения справа на баннере с обложкой.'
     ),
     (
       'Auto-save (✨ in the book screen, or in Settings) also saves when you leave the editor or put the app in the background. Green means on.',

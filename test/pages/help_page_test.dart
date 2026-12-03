@@ -204,4 +204,11 @@ void main() {
     expect(saving.tips.first.$1, isNot(contains('share')));
     expect(saving.tips.first.$2, isNot(contains('поделиться')));
   });
+
+  test('Book info explains the save button with its icon', () {
+    final info = helpTopics.firstWhere((t) => t.title.$1 == 'Book info');
+    final i = info.tips.indexWhere((tip) => tip.$1.startsWith('Save'));
+    expect(i, isNonNegative);
+    expect(info.icons[i], Icons.save_outlined);
+  });
 }

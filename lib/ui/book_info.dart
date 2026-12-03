@@ -79,28 +79,30 @@ class BookInfoLayout extends StatelessWidget {
                         : null))),
         Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              DecoratedBox(
-                  decoration: BoxDecoration(
-                      color: t.colorScheme.surface.withValues(alpha: .9),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: const [
-                        BoxShadow(blurRadius: 14, color: Colors.black38)
-                      ]),
+            child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: t.colorScheme.surface.withValues(alpha: .9),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: const [
+                      BoxShadow(blurRadius: 14, color: Colors.black38)
+                    ]),
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                    child: k.cover(132)))),
+        // Save sits on the right edge between Story map (top) and Remove
+        // (bottom), clear of the centred cover and its Change button.
+        if (k.onSave != null)
+          Positioned.fill(
+              child: Align(
+                  alignment: Alignment.centerRight,
                   child: Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                      child: k.cover(132))),
-              // under the cover, centred: on a narrow phone a corner button
-              // would sit on top of the cover's Change button
-              if (k.onSave != null) ...[
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                    key: const Key('save-cover-button'),
-                    onPressed: k.onSave,
-                    icon: const Icon(Icons.save_outlined, size: 18),
-                    label: Text(tr(k.s, 'Save', 'Сохранить'))),
-              ],
-            ])),
+                      padding: const EdgeInsets.only(right: 12),
+                      child: FloatingActionButton.small(
+                          key: const Key('save-cover-button'),
+                          heroTag: 'save-cover-fab',
+                          tooltip: tr(k.s, 'Save', 'Сохранить'),
+                          onPressed: k.onSave,
+                          child: const Icon(Icons.save_outlined))))),
         if (k.coverController != null)
           Positioned(
               bottom: 12,
